@@ -51,12 +51,29 @@ export function Hero({
   useEffect(() => {
     if (!video) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const saveData =
-      (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
-        ?.saveData === true;
-    if (reduced || saveData) return;
+    const conn = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }).connection;
+    const saveData = conn?.saveData === true;
+    const slow = conn?.effectiveType !== undefined && conn.effectiveType !== "4g";
+    // Phones keep the poster: a looping video is MBs of data for a 6-inch screen.
+    const small = window.matchMedia("(max-width: 767px)").matches;
+    if (reduced || saveData || slow || small) return;
 
-    setAttachVideo(true);
+    // Wait for the page to finish loading so the video never competes with
+    // the poster (LCP), fonts and scripts for bandwidth.
+    let cancelled = false;
+    let idle: number | undefined;
+    const attach = () => {
+      idle = window.setTimeout(() => !cancelled && setAttachVideo(true), 400);
+    };
+    if (document.readyState === "complete") attach();
+    else window.addEventListener("load", attach, { once: true });
+    return () => {
+      cancelled = true;
+      window.removeEventListener("load", attach);
+      if (idle) window.clearTimeout(idle);
+    };
   }, [video]);
 
   // Mobile-safe imperative autoplay handling
@@ -128,7 +145,7 @@ export function Hero({
                 muted
                 loop
                 playsInline
-                preload="auto"
+                preload="metadata"
                 poster={image.src}
                 aria-hidden
                 className={cn(
@@ -235,7 +252,7 @@ export function Hero({
             muted
             loop
             playsInline
-            preload="auto"
+            preload="metadata"
             poster={image.src}
             aria-hidden
             className={cn(

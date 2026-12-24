@@ -6,7 +6,7 @@
 
 import { cookies } from "next/headers";
 import type { CurrencyContext } from "@/lib/currency";
-import { activeExperiences, approvedReviews, buildCatalogue, ensureDbLoadedFromSupabase, getSettings, tourBySlug } from "@/lib/store/repo";
+import { activeExperiences, approvedReviews, buildCatalogue, hydrateForRender, getSettings, reviewTargetBySlug } from "@/lib/store/repo";
 import type { ReviewRecord } from "@/lib/store/types";
 import type { CatalogueTour } from "@/lib/store/types";
 import type { PublicSettings } from "@/components/SiteProvider";
@@ -24,7 +24,7 @@ export function serverWhatsappLink(whatsapp: string, message?: string) {
 }
 
 export async function getPublicSettings(): Promise<PublicSettings> {
-  await ensureDbLoadedFromSupabase();
+  await hydrateForRender();
   const s = getSettings();
 
   return {
@@ -80,6 +80,10 @@ export interface PublicReview {
   body: string;
   tourSlug: string | null;
   tourTitle?: string;
+  /** Where the reviewed trip lives (/tours/… or /packages/…). */
+  tourHref?: string;
+  /** The reviewed trip's own cover image — used when a guest photo is unavailable. */
+  tourImage?: { src: string; alt: string };
   verified: boolean;
   date: string;
   photos: { src: string; alt: string }[];
@@ -104,7 +108,7 @@ export interface SiteView {
 }
 
 function toPublicReview(r: ReviewRecord): PublicReview {
-  const tour = r.tourSlug ? tourBySlug(r.tourSlug) : undefined;
+  const tour = r.tourSlug ? reviewTargetBySlug(r.tourSlug) : undefined;
   return {
     id: r.id,
     name: r.name,
@@ -114,6 +118,8 @@ function toPublicReview(r: ReviewRecord): PublicReview {
     body: r.body,
     tourSlug: r.tourSlug,
     tourTitle: tour?.title,
+    tourHref: tour?.href,
+    tourImage: tour?.image ?? undefined,
     verified: r.verified,
     date: r.publishedAt ?? r.submittedAt,
     photos: r.photos.map((src) => ({
@@ -124,24 +130,23 @@ function toPublicReview(r: ReviewRecord): PublicReview {
 }
 
 export async function getSiteView(): Promise<SiteView> {
-  await ensureDbLoadedFromSupabase();
+  await hydrateForRender();
   const [settings, currency, lang] = await Promise.all([
     getPublicSettings(),
     getCurrencyContext(),
     getVisitorLanguage(),
   ]);
-  const approved = approvedReviews()
-    .sort((a, b) => (b.publishedAt ?? b.submittedAt).localeCompare(a.publishedAt ?? a.submittedAt))
-    .slice(0, 12);
-  const reviews = approved.map(toPublicReview);
-  const count = reviews.length;
+  // Stats cover EVERY approved review; only the carousel is capped.
+  const approved = approvedReviews();
+  const count = approved.length;
   const reviewStats =
     count > 0
       ? {
-          average: Math.round((reviews.reduce((s, r) => s + r.rating, 0) / count) * 10) / 10,
+          average: Math.round((approved.reduce((s, r) => s + r.rating, 0) / count) * 10) / 10,
           count,
         }
       : { average: null, count: 0 };
+  const reviews = approved.slice(0, 12).map(toPublicReview);
   const experiences = activeExperiences().map((e) => ({
     slug: e.slug,
     name: e.name,

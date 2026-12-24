@@ -10,7 +10,7 @@
  * action and API route funnels through requireAdmin()/isAdmin().
  */
 
-import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { cookies } from "next/headers";
@@ -33,23 +33,9 @@ function secret(): string {
   }
 }
 
-/* ─────────────────────────── password hashing ─────────────────────────── */
+import { hashPassword, verifyPassword } from "./auth-crypto";
 
-export function hashPassword(password: string): string {
-  const salt = randomBytes(16).toString("hex");
-  const hash = scryptSync(password, salt, 64).toString("hex");
-  return `${salt}:${hash}`;
-}
-
-export function verifyPassword(password: string, stored: string): boolean {
-  const [salt, hash] = (stored ?? "").split(":");
-  if (!salt || !hash) return false;
-  const candidate = scryptSync(password, salt, 64);
-  const expected = Buffer.from(hash, "hex");
-  return (
-    candidate.length === expected.length && timingSafeEqual(candidate, expected)
-  );
-}
+export { hashPassword, verifyPassword };
 
 /* ─────────────────────────────── sessions ─────────────────────────────── */
 
@@ -162,7 +148,15 @@ export async function checkCredentials(
     // Gracefully handled
   }
 
-  // 3. Secure check against Supabase admin_users table (if configured)
+  // 3. Staff accounts (blog writers / SEO editors)
+  try {
+    const { checkStaffCredentials } = await import("./store/staff");
+    if (checkStaffCredentials(inputEmail, password)) return true;
+  } catch {
+    // Gracefully handled
+  }
+
+  // 4. Secure check against Supabase admin_users table (if configured)
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
     const supabaseKey = (
@@ -203,8 +197,61 @@ export async function checkCredentials(
 export async function requireAdmin(): Promise<void> {
   if (!(await isAdmin())) {
     const { redirect } = await import("next/navigation");
-    redirect("/admin/login");
+    const staff = await getStaffSession();
+    redirect(staff ? staffHome(staff.permissions) : "/admin/login");
   }
+}
+
+/* ─────────────────────────── staff roles ─────────────────────────── */
+
+export type Permission = "blog" | "seo";
+
+export interface CmsSession {
+  email: string;
+  name: string;
+  isAdmin: boolean;
+  permissions: Permission[];
+}
+
+/** Where a staff member lands, since the admin dashboard is not theirs to see. */
+export function staffHome(permissions: Permission[]): string {
+  return permissions.includes("blog") ? "/admin/blog" : "/admin/seo";
+}
+
+/** The signed-in staff member (never an admin), re-read from the store so revocation is immediate. */
+export async function getStaffSession(): Promise<CmsSession | null> {
+  const store = await cookies();
+  const session = readSessionToken(store.get(COOKIE_NAME)?.value);
+  if (!session) return null;
+  const { staffByEmail } = await import("./store/staff");
+  const user = staffByEmail(session.email);
+  if (!user || user.permissions.length === 0) return null;
+  return { email: user.email, name: user.name, isAdmin: false, permissions: user.permissions };
+}
+
+/** Admin or staff, whichever is signed in; null when nobody is. */
+export async function getSession(): Promise<CmsSession | null> {
+  if (await isAdmin()) {
+    const store = await cookies();
+    const email = readSessionToken(store.get(COOKIE_NAME)?.value)?.email ?? "";
+    return { email, name: "Admin", isAdmin: true, permissions: ["blog", "seo"] };
+  }
+  return getStaffSession();
+}
+
+/** Route-handler gate: true for admins and for staff holding `permission`. */
+export async function can(permission: Permission): Promise<boolean> {
+  const session = await getSession();
+  return Boolean(session?.permissions.includes(permission));
+}
+
+/** Page-level gate for the staff-accessible CMS sections. Returns the session. */
+export async function requirePermission(permission: Permission): Promise<CmsSession> {
+  const session = await getSession();
+  const { redirect } = await import("next/navigation");
+  if (!session) redirect("/admin/login");
+  if (!session!.permissions.includes(permission)) redirect(session!.isAdmin ? "/admin" : staffHome(session!.permissions));
+  return session!;
 }
 
 export const ADMIN_COOKIE = COOKIE_NAME;

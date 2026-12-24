@@ -18,6 +18,9 @@ import {
   Star,
   Images,
   Tags,
+  PenLine,
+  SearchCheck,
+  Users,
 } from "lucide-react";
 
 /**
@@ -26,23 +29,33 @@ import {
  * (isAdmin). This component contains no auth logic and no bypasses.
  */
 
-const navigation = [
+type Permission = "blog" | "seo";
+
+/** `perm` marks sections staff may enter; items without it are admin-only. */
+const navigation: { name: string; href: string; icon: typeof Compass; perm?: Permission }[] = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { name: "Tours & Pricing", href: "/admin/tours", icon: Compass },
   { name: "Custom Packages", href: "/admin/packages", icon: Package },
   { name: "Experience Categories", href: "/admin/experiences", icon: Tags },
   { name: "Inquiries & Bookings", href: "/admin/inquiries", icon: Inbox },
   { name: "Reviews", href: "/admin/reviews", icon: Star },
+  { name: "Blog", href: "/admin/blog", icon: PenLine, perm: "blog" },
+  { name: "Search (SEO)", href: "/admin/seo", icon: SearchCheck, perm: "seo" },
   { name: "Media Library", href: "/admin/media", icon: Images },
+  { name: "Team & Roles", href: "/admin/team", icon: Users },
   { name: "Site Settings", href: "/admin/settings", icon: Settings },
 ];
 
 export default function AdminShell({
   children,
   adminEmail,
+  isAdmin = true,
+  permissions = ["blog", "seo"],
 }: {
   children: React.ReactNode;
   adminEmail: string | null;
+  isAdmin?: boolean;
+  permissions?: Permission[];
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -132,7 +145,7 @@ export default function AdminShell({
           </Link>
 
           <nav className="mt-8 space-y-1.5">
-            {navigation.map((item) => {
+            {navigation.filter((item) => (isAdmin ? true : item.perm && permissions.includes(item.perm))).map((item) => {
               const active =
                 item.href === "/admin"
                   ? pathname === "/admin"
@@ -177,7 +190,7 @@ export default function AdminShell({
               <p className="text-xs font-semibold text-white truncate">
                 {adminEmail ?? "Admin"}
               </p>
-              <p className="text-[10px] text-stone-400">Authenticated</p>
+              <p className="text-[10px] text-stone-400">{isAdmin ? "Administrator" : permissions.map((p) => (p === "blog" ? "Writer" : "SEO")).join(" + ")}</p>
             </div>
             <button
               onClick={handleLogout}

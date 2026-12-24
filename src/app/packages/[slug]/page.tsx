@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { merchantOfferExtras } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -10,7 +11,7 @@ import { CTASection, SectionHeading, WhatsAppIcon } from "@/components/sections"
 import { BookButton } from "@/components/BookingProvider";
 import { StickyBookBar } from "@/components/StickyBookBar";
 import { Gallery } from "@/components/Gallery";
-import { packageBySlug, localizePackage, publishedTours, localizeTour } from "@/lib/store/repo";
+import { approvedReviews, reviewStats, packageBySlug, localizePackage, publishedTours, localizeTour } from "@/lib/store/repo";
 import { getPublicSettings, getSiteView, serverWhatsappLink } from "@/lib/siteview";
 import {
   money,
@@ -43,7 +44,7 @@ export async function generateMetadata({
   const pkg = localizePackage(rawPkg, lang);
   return {
     title: pkg.seo?.title || pkg.title,
-    description: pkg.seo?.description || pkg.tagline,
+    description: pkg.seo?.description || pkg.tagline || pkg.description[0] || pkg.title,
     alternates: { canonical: `/packages/${pkg.slug}` },
   };
 }
@@ -150,15 +151,39 @@ export default async function PackageDetailPage({
     .filter((t): t is TourRecord => Boolean(t))
     .map((t) => localizeTour(t, lang));
 
+  const stats = reviewStats(pkg.slug);
+  const pkgReviews = approvedReviews(pkg.slug);
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://brothersharmtour.com";
+  const abs = (src: string) => (/^https?:\/\//.test(src) ? src : `${siteUrl}${src}`);
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "TouristTrip",
+        "@type": ["Product", "TouristTrip"],
         name: pkg.title,
         description: pkg.seo?.description || pkg.tagline,
-        image: pkg.coverImage?.src,
+        image: pkg.coverImage?.src ? [abs(pkg.coverImage.src)] : undefined,
+        brand: { "@type": "Brand", name: settings.name },
         touristType: "Private group",
+        ...(stats.average !== null
+          ? {
+              aggregateRating: {
+                "@type": "AggregateRating",
+                ratingValue: stats.average,
+                reviewCount: stats.count,
+                bestRating: 5,
+                worstRating: 1,
+              },
+              review: pkgReviews.slice(0, 3).map((r) => ({
+                "@type": "Review",
+                author: { "@type": "Person", name: r.name },
+                datePublished: r.publishedAt ?? r.submittedAt,
+                reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+                reviewBody: r.body,
+              })),
+            }
+          : {}),
         provider: { "@type": "TravelAgency", name: settings.name },
         itinerary: {
           "@type": "ItemList",
@@ -177,7 +202,8 @@ export default async function PackageDetailPage({
                 price: pkg.priceFrom,
                 priceCurrency: pkg.currency,
                 availability: "https://schema.org/InStock",
-                url: `/packages/${pkg.slug}`,
+                url: `${siteUrl}/packages/${pkg.slug}`,
+                ...merchantOfferExtras(siteUrl),
               },
             }
           : {}),
@@ -185,9 +211,9 @@ export default async function PackageDetailPage({
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: t("nav_home", "Home"), item: "/" },
-          { "@type": "ListItem", position: 2, name: t("nav_packages", "Packages"), item: "/packages" },
-          { "@type": "ListItem", position: 3, name: pkg.title, item: `/packages/${pkg.slug}` },
+          { "@type": "ListItem", position: 1, name: t("nav_home", "Home"), item: siteUrl },
+          { "@type": "ListItem", position: 2, name: t("nav_packages", "Packages"), item: `${siteUrl}/packages` },
+          { "@type": "ListItem", position: 3, name: pkg.title, item: `${siteUrl}/packages/${pkg.slug}` },
         ],
       },
     ],
@@ -232,6 +258,24 @@ export default async function PackageDetailPage({
                     {t("label_tour_type", "Tour Type")}
                   </dt>
                   <dd className="mt-1.5 text-[0.9375rem] font-medium text-ink">{t("nav_packages", "Custom Package")}</dd>
+                </div>
+                <div>
+                  <dt className="text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-stone">
+                    {t("section_reviews", "Guest reviews")}
+                  </dt>
+                  <dd className="mt-1.5 text-[0.9375rem] font-medium text-ink">
+                    {stats.average !== null ? (
+                      <Link href={`/reviews?trip=${pkg.slug}`} className="inline-flex items-center gap-1.5 hover:text-reef">
+                        <span className="text-sun" aria-hidden>★</span>
+                        {stats.average.toFixed(1)}
+                        <span className="font-normal text-stone">({stats.count})</span>
+                      </Link>
+                    ) : (
+                      <Link href={`/review?tour=${pkg.slug}`} className="text-reef underline-offset-4 hover:underline">
+                        {t("review_be_first", "Be the first to review")}
+                      </Link>
+                    )}
+                  </dd>
                 </div>
               </dl>
 
@@ -501,6 +545,38 @@ export default async function PackageDetailPage({
                       </div>
                     ))}
                   </div>
+                </Reveal>
+              ) : null}
+
+              {/* Guest reviews — real, approved ones only */}
+              {pkgReviews.length ? (
+                <Reveal className="mt-14">
+                  <div className="flex flex-wrap items-end justify-between gap-4">
+                    <h2 className="eyebrow text-reef">
+                      {t("section_reviews", "Guest reviews")} · {pkgReviews.length}
+                    </h2>
+                    <Link
+                      href={`/review?tour=${pkg.slug}`}
+                      className="text-[0.85rem] font-semibold text-reef underline-offset-4 hover:underline"
+                    >
+                      {t("action_write_review", "Write a review")} →
+                    </Link>
+                  </div>
+                  <ul className="mt-6 flex flex-col gap-4">
+                    {pkgReviews.map((r) => (
+                      <li key={r.id} className="rounded-3xl border border-sand/80 bg-paper p-6 shadow-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="font-semibold text-ink">{r.name}</p>
+                          <span className="flex items-center gap-2 text-[0.75rem] text-stone">
+                            <span className="text-sun" aria-hidden>{"★".repeat(r.rating)}</span>
+                            {r.verified ? `· ${t("verified_booking", "verified booking")}` : ""}
+                          </span>
+                        </div>
+                        {r.title ? <p className="mt-2 font-display text-[1.05rem] text-ink">{r.title}</p> : null}
+                        <p className="mt-2 text-[0.9375rem] leading-relaxed text-stone">{r.body}</p>
+                      </li>
+                    ))}
+                  </ul>
                 </Reveal>
               ) : null}
 

@@ -10,6 +10,7 @@ import {
   reviewStats,
   tourBySlug,
 } from "@/lib/store/repo";
+import { merchantOfferExtras } from "@/lib/seo";
 import { getPublicSettings, getSiteView } from "@/lib/siteview";
 import { translatorFor } from "@/lib/i18n/server";
 import { destinationName } from "@/lib/store/labels";
@@ -90,15 +91,22 @@ export default async function TourDetailPage({
 
   /* ── Structured data: TouristTrip + Offer, with AggregateRating and
    * Review entries ONLY when real approved reviews exist. ── */
+  const abs = (src: string) => (/^https?:\/\//.test(src) ? src : `${url}${src}`);
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "TouristTrip",
+        /* Product + TouristTrip: Google only grants rating/review rich results
+           to supported types (Product, LocalBusiness…), not TouristTrip alone,
+           and reviews must sit on the item they describe, not in the graph. */
+        "@type": ["Product", "TouristTrip"],
+        "@id": `${url}/tours/${tour.slug}#trip`,
         name: tour.title,
         description: tour.seo?.description || tour.summary,
-        image: tour.images.map((i) => `${url}${i.src}`),
+        image: tour.images.map((i) => abs(i.src)),
+        url: `${url}/tours/${tour.slug}`,
         touristType: tour.type === "private" ? "Private group" : "Small group",
+        brand: { "@type": "Brand", name: settings.name },
         provider: {
           "@type": "TravelAgency",
           name: settings.name,
@@ -125,6 +133,7 @@ export default async function TourDetailPage({
                     ? "https://schema.org/SoldOut"
                     : "https://schema.org/InStock",
                 url: `${url}/tours/${tour.slug}`,
+                ...merchantOfferExtras(url),
               },
             }
           : {}),
@@ -137,23 +146,22 @@ export default async function TourDetailPage({
                 bestRating: 5,
                 worstRating: 1,
               },
+              review: reviews.slice(0, 3).map((r) => ({
+                "@type": "Review",
+                author: { "@type": "Person", name: r.name },
+                datePublished: r.date,
+                reviewRating: {
+                  "@type": "Rating",
+                  ratingValue: r.rating,
+                  bestRating: 5,
+                  worstRating: 1,
+                },
+                ...(r.title ? { name: r.title } : {}),
+                reviewBody: r.body,
+              })),
             }
           : {}),
       },
-      ...reviews.slice(0, 3).map((r) => ({
-        "@type": "Review",
-        itemReviewed: { "@type": "TouristTrip", name: tour.title },
-        author: { "@type": "Person", name: r.name },
-        datePublished: r.date,
-        reviewRating: {
-          "@type": "Rating",
-          ratingValue: r.rating,
-          bestRating: 5,
-          worstRating: 1,
-        },
-        ...(r.title ? { name: r.title } : {}),
-        reviewBody: r.body,
-      })),
       ...(tour.faq.length
         ? [
             {

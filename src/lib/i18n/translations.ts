@@ -39,6 +39,14 @@ export interface TranslationDictionary {
   nav_about: string;
   nav_videos: string;
   nav_reviews: string;
+  nav_blog?: string;
+  blog_eyebrow?: string;
+  blog_title?: string;
+  blog_subtitle?: string;
+  blog_empty?: string;
+  blog_min_read?: string;
+  blog_book_these?: string;
+  blog_more?: string;
   nav_destinations: string;
   nav_experiences: string;
   nav_book_whatsapp: string;
@@ -199,6 +207,12 @@ export interface TranslationDictionary {
   action_close: string;
   action_learn_more: string;
   action_write_review: string;
+  review_be_first: string;
+  reviews_all_title: string;
+  reviews_all_crumb: string;
+  reviews_none_yet: string;
+  reviews_show_all: string;
+  action_view_all_reviews: string;
   action_chat_whatsapp: string;
   empty_no_results: string;
   empty_no_results_hint: string;
@@ -644,6 +658,14 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     nav_about: "About",
     nav_videos: "Videos",
     nav_reviews: "Reviews",
+    nav_blog: "Blog",
+    blog_eyebrow: "Travel blog",
+    blog_title: "Guides from the Red Sea",
+    blog_subtitle: "Local advice on Sharm El Sheikh, Sinai and Cairo — written by the guides who run the trips.",
+    blog_empty: "New guides are on the way — check back soon.",
+    blog_min_read: "min read",
+    blog_book_these: "Trips mentioned in this guide",
+    blog_more: "More guides",
     nav_destinations: "Destinations",
     nav_experiences: "Experiences",
     nav_book_whatsapp: "Book on WhatsApp",
@@ -751,7 +773,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     tab_transfers: "Transfers",
     no_tours_found_in_category: "No tours currently available in this category.",
 
-    select_package_option: "Select Package Option",
+    select_package_option: "Select Package Option",
+
     subtotal: "Subtotal",
     select_package_multi_hint: "Add guests to one option, or to several to book them together.",
     validation_select_option: "Please add guests to at least one option.",
@@ -793,6 +816,12 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     action_close: "Close",
     action_learn_more: "Learn more",
     action_write_review: "Write a review",
+    review_be_first: "Be the first to review",
+    reviews_all_title: "What our travellers say",
+    reviews_all_crumb: "All reviews",
+    reviews_none_yet: "No reviews yet.",
+    reviews_show_all: "Show all reviews",
+    action_view_all_reviews: "View all reviews",
     action_chat_whatsapp: "Chat on WhatsApp",
     empty_no_results: "Nothing matches that yet",
     empty_no_results_hint: "Try removing a filter or widening your price range.",
@@ -1237,6 +1266,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     nav_about: "من نحن",
     nav_videos: "فيديوهات",
     nav_reviews: "التقييمات",
+    nav_blog: "المدونة",
     nav_destinations: "الوجهات",
     nav_experiences: "التجارب",
     nav_book_whatsapp: "احجز عبر واتساب",
@@ -1344,7 +1374,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     tab_transfers: "التوصيلات",
     no_tours_found_in_category: "لا توجد رحلات متاحة حالياً في هذا القسم.",
 
-    select_package_option: "اختر باقة الرحلة",
+    select_package_option: "اختر باقة الرحلة",
+
     subtotal: "المجموع الفرعي",
     select_package_multi_hint: "أضف ضيوفًا إلى خيار واحد أو عدة خيارات لحجزها معًا.",
     validation_select_option: "يرجى إضافة ضيوف إلى خيار واحد على الأقل.",
@@ -1386,6 +1417,12 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     action_close: "إغلاق",
     action_learn_more: "اعرف المزيد",
     action_write_review: "اكتب تقييماً",
+    review_be_first: "كن أول من يقيّم",
+    reviews_all_title: "ماذا يقول مسافرونا",
+    reviews_all_crumb: "كل التقييمات",
+    reviews_none_yet: "لا توجد تقييمات بعد.",
+    reviews_show_all: "عرض كل التقييمات",
+    action_view_all_reviews: "عرض كل التقييمات",
     action_chat_whatsapp: "تواصل عبر واتساب",
     empty_no_results: "لا توجد نتائج مطابقة بعد",
     empty_no_results_hint: "جرّب إزالة أحد عوامل التصفية أو توسيع نطاق السعر.",
@@ -1830,6 +1867,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     nav_about: "Über uns",
     nav_videos: "Videos",
     nav_reviews: "Bewertungen",
+    nav_blog: "Blog",
     nav_destinations: "Reiseziele",
     nav_experiences: "Erlebnisse",
     nav_book_whatsapp: "Über WhatsApp buchen",
@@ -1937,7 +1975,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     tab_transfers: "Transfers",
     no_tours_found_in_category: "In dieser Kategorie sind derzeit keine Touren verfügbar.",
 
-    select_package_option: "Paket-Option wählen",
+    select_package_option: "Paket-Option wählen",
+
     subtotal: "Zwischensumme",
     select_package_multi_hint: "Fügen Sie Gäste zu einer oder mehreren Optionen hinzu, um sie zusammen zu buchen.",
     validation_select_option: "Bitte fügen Sie mindestens einer Option Gäste hinzu.",
@@ -1979,6 +2018,12 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     action_close: "Schließen",
     action_learn_more: "Mehr erfahren",
     action_write_review: "Bewertung schreiben",
+    review_be_first: "Als Erste/r bewerten",
+    reviews_all_title: "Was unsere Reisenden sagen",
+    reviews_all_crumb: "Alle Bewertungen",
+    reviews_none_yet: "Noch keine Bewertungen.",
+    reviews_show_all: "Alle Bewertungen anzeigen",
+    action_view_all_reviews: "Alle Bewertungen ansehen",
     action_chat_whatsapp: "Per WhatsApp chatten",
     empty_no_results: "Dazu passt noch nichts",
     empty_no_results_hint: "Entfernen Sie einen Filter oder erweitern Sie die Preisspanne.",
@@ -2423,6 +2468,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     nav_about: "Chi siamo",
     nav_videos: "Video",
     nav_reviews: "Recensioni",
+    nav_blog: "Blog",
     nav_destinations: "Destinazioni",
     nav_experiences: "Esperienze",
     nav_book_whatsapp: "Prenota su WhatsApp",
@@ -2530,7 +2576,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     tab_transfers: "Transfer",
     no_tours_found_in_category: "Nessun tour attualmente disponibile in questa categoria.",
 
-    select_package_option: "Seleziona opzione pacchetto",
+    select_package_option: "Seleziona opzione pacchetto",
+
     subtotal: "Subtotale",
     select_package_multi_hint: "Aggiungi ospiti a una o più opzioni per prenotarle insieme.",
     validation_select_option: "Aggiungi ospiti ad almeno un'opzione.",
@@ -2572,6 +2619,12 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     action_close: "Chiudi",
     action_learn_more: "Scopri di più",
     action_write_review: "Scrivi una recensione",
+    review_be_first: "Sii il primo a recensire",
+    reviews_all_title: "Cosa dicono i nostri viaggiatori",
+    reviews_all_crumb: "Tutte le recensioni",
+    reviews_none_yet: "Ancora nessuna recensione.",
+    reviews_show_all: "Mostra tutte le recensioni",
+    action_view_all_reviews: "Vedi tutte le recensioni",
     action_chat_whatsapp: "Scrivici su WhatsApp",
     empty_no_results: "Nessun risultato corrispondente",
     empty_no_results_hint: "Prova a rimuovere un filtro o ad ampliare la fascia di prezzo.",
@@ -3016,6 +3069,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     nav_about: "O nas",
     nav_videos: "Wideo",
     nav_reviews: "Opinie",
+    nav_blog: "Blog",
     nav_destinations: "Kierunki",
     nav_experiences: "Doświadczenia",
     nav_book_whatsapp: "Rezerwuj przez WhatsApp",
@@ -3123,7 +3177,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     tab_transfers: "Transfery",
     no_tours_found_in_category: "Brak dostępnych wycieczek w tej kategorii.",
 
-    select_package_option: "Wybierz opcję pakietu",
+    select_package_option: "Wybierz opcję pakietu",
+
     subtotal: "Suma częściowa",
     select_package_multi_hint: "Dodaj gości do jednej lub kilku opcji, aby zarezerwować je razem.",
     validation_select_option: "Dodaj gości do co najmniej jednej opcji.",
@@ -3165,6 +3220,12 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     action_close: "Zamknij",
     action_learn_more: "Dowiedz się więcej",
     action_write_review: "Napisz opinię",
+    review_be_first: "Napisz pierwszą opinię",
+    reviews_all_title: "Co mówią nasi podróżnicy",
+    reviews_all_crumb: "Wszystkie opinie",
+    reviews_none_yet: "Brak opinii.",
+    reviews_show_all: "Pokaż wszystkie opinie",
+    action_view_all_reviews: "Zobacz wszystkie opinie",
     action_chat_whatsapp: "Napisz na WhatsApp",
     empty_no_results: "Brak pasujących wyników",
     empty_no_results_hint: "Usuń filtr lub poszerz zakres cen.",
@@ -3609,6 +3670,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     nav_about: "О нас",
     nav_videos: "Видео",
     nav_reviews: "Отзывы",
+    nav_blog: "Блог",
     nav_destinations: "Направления",
     nav_experiences: "Впечатления",
     nav_book_whatsapp: "Бронь в WhatsApp",
@@ -3716,7 +3778,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     tab_transfers: "Трансферы",
     no_tours_found_in_category: "В этой категории пока нет доступных экскурсий.",
 
-    select_package_option: "Выберите вариант пакета",
+    select_package_option: "Выберите вариант пакета",
+
     subtotal: "Промежуточный итог",
     select_package_multi_hint: "Добавьте гостей к одному или нескольким вариантам, чтобы забронировать их вместе.",
     validation_select_option: "Добавьте гостей хотя бы к одному варианту.",
@@ -3758,6 +3821,12 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     action_close: "Закрыть",
     action_learn_more: "Подробнее",
     action_write_review: "Написать отзыв",
+    review_be_first: "Оставьте первый отзыв",
+    reviews_all_title: "Что говорят наши путешественники",
+    reviews_all_crumb: "Все отзывы",
+    reviews_none_yet: "Пока нет отзывов.",
+    reviews_show_all: "Показать все отзывы",
+    action_view_all_reviews: "Смотреть все отзывы",
     action_chat_whatsapp: "Написать в WhatsApp",
     empty_no_results: "Пока ничего не найдено",
     empty_no_results_hint: "Снимите фильтр или расширьте диапазон цен.",
@@ -4202,6 +4271,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     nav_about: "Про нас",
     nav_videos: "Відео",
     nav_reviews: "Відгуки",
+    nav_blog: "Блог",
     nav_destinations: "Напрямки",
     nav_experiences: "Враження",
     nav_book_whatsapp: "Бронювати у WhatsApp",
@@ -4309,7 +4379,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     tab_transfers: "Трансфери",
     no_tours_found_in_category: "У цій категорії наразі немає доступних екскурсій.",
 
-    select_package_option: "Оберіть варіант пакета",
+    select_package_option: "Оберіть варіант пакета",
+
     subtotal: "Проміжна сума",
     select_package_multi_hint: "Додайте гостей до одного або кількох варіантів, щоб забронювати їх разом.",
     validation_select_option: "Додайте гостей принаймні до одного варіанта.",
@@ -4351,6 +4422,12 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     action_close: "Закрити",
     action_learn_more: "Дізнатися більше",
     action_write_review: "Написати відгук",
+    review_be_first: "Залиште перший відгук",
+    reviews_all_title: "Що кажуть наші мандрівники",
+    reviews_all_crumb: "Усі відгуки",
+    reviews_none_yet: "Поки що немає відгуків.",
+    reviews_show_all: "Показати всі відгуки",
+    action_view_all_reviews: "Дивитися всі відгуки",
     action_chat_whatsapp: "Написати у WhatsApp",
     empty_no_results: "Поки нічого не знайдено",
     empty_no_results_hint: "Зніміть фільтр або розширте діапазон цін.",
@@ -4795,6 +4872,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     nav_about: "À propos",
     nav_videos: "Vidéos",
     nav_reviews: "Avis",
+    nav_blog: "Blog",
     nav_destinations: "Destinations",
     nav_experiences: "Expériences",
     nav_book_whatsapp: "Réserver sur WhatsApp",
@@ -4902,7 +4980,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     tab_transfers: "Transferts",
     no_tours_found_in_category: "Aucune excursion disponible dans cette catégorie pour le moment.",
 
-    select_package_option: "Choisir une formule",
+    select_package_option: "Choisir une formule",
+
     subtotal: "Sous-total",
     select_package_multi_hint: "Ajoutez des voyageurs à une ou plusieurs formules pour les réserver ensemble.",
     validation_select_option: "Veuillez ajouter des voyageurs à au moins une formule.",
@@ -4944,6 +5023,12 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     action_close: "Fermer",
     action_learn_more: "En savoir plus",
     action_write_review: "Rédiger un avis",
+    review_be_first: "Soyez le premier à donner votre avis",
+    reviews_all_title: "Ce que disent nos voyageurs",
+    reviews_all_crumb: "Tous les avis",
+    reviews_none_yet: "Aucun avis pour le moment.",
+    reviews_show_all: "Afficher tous les avis",
+    action_view_all_reviews: "Voir tous les avis",
     action_chat_whatsapp: "Discuter sur WhatsApp",
     empty_no_results: "Aucun résultat pour le moment",
     empty_no_results_hint: "Essayez de retirer un filtre ou d'élargir la fourchette de prix.",
@@ -5388,6 +5473,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     nav_about: "Despre noi",
     nav_videos: "Video",
     nav_reviews: "Recenzii",
+    nav_blog: "Blog",
     nav_destinations: "Destinații",
     nav_experiences: "Experiențe",
     nav_book_whatsapp: "Rezervă pe WhatsApp",
@@ -5495,7 +5581,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     tab_transfers: "Transferuri",
     no_tours_found_in_category: "Nu există excursii disponibile în această categorie în prezent.",
 
-    select_package_option: "Selectați opțiunea de pachet",
+    select_package_option: "Selectați opțiunea de pachet",
+
     subtotal: "Subtotal",
     select_package_multi_hint: "Adăugați participanți la una sau mai multe opțiuni pentru a le rezerva împreună.",
     validation_select_option: "Adăugați participanți la cel puțin o opțiune.",
@@ -5537,6 +5624,12 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     action_close: "Închide",
     action_learn_more: "Află mai multe",
     action_write_review: "Scrie o recenzie",
+    review_be_first: "Fii primul care scrie o recenzie",
+    reviews_all_title: "Ce spun călătorii noștri",
+    reviews_all_crumb: "Toate recenziile",
+    reviews_none_yet: "Nicio recenzie încă.",
+    reviews_show_all: "Arată toate recenziile",
+    action_view_all_reviews: "Vezi toate recenziile",
     action_chat_whatsapp: "Scrie pe WhatsApp",
     empty_no_results: "Nu există rezultate încă",
     empty_no_results_hint: "Încearcă să elimini un filtru sau să extinzi intervalul de preț.",
@@ -5981,6 +6074,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     nav_about: "Over ons",
     nav_videos: "Video's",
     nav_reviews: "Beoordelingen",
+    nav_blog: "Blog",
     nav_destinations: "Bestemmingen",
     nav_experiences: "Ervaringen",
     nav_book_whatsapp: "Boek via WhatsApp",
@@ -6088,7 +6182,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     tab_transfers: "Transfers",
     no_tours_found_in_category: "Momenteel geen tours beschikbaar in deze categorie.",
 
-    select_package_option: "Kies pakketoptie",
+    select_package_option: "Kies pakketoptie",
+
     subtotal: "Subtotaal",
     select_package_multi_hint: "Voeg gasten toe aan één of meerdere opties om ze samen te boeken.",
     validation_select_option: "Voeg gasten toe aan minstens één optie.",
@@ -6130,6 +6225,12 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
     action_close: "Sluiten",
     action_learn_more: "Meer informatie",
     action_write_review: "Schrijf een review",
+    review_be_first: "Schrijf als eerste een review",
+    reviews_all_title: "Wat onze reizigers zeggen",
+    reviews_all_crumb: "Alle reviews",
+    reviews_none_yet: "Nog geen reviews.",
+    reviews_show_all: "Toon alle reviews",
+    action_view_all_reviews: "Bekijk alle reviews",
     action_chat_whatsapp: "Chat via WhatsApp",
     empty_no_results: "Nog geen resultaten",
     empty_no_results_hint: "Verwijder een filter of verbreed het prijsbereik.",

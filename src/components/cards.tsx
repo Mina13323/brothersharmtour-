@@ -46,6 +46,7 @@ export type TourCardTour = Pick<Tour, "slug" | "title" | "summary" | "category" 
   categories?: string[];
   schedule?: string | null;
   rating?: number | null;
+  reviewCount?: number | null;
 };
 
 export function TourCard({
@@ -111,6 +112,9 @@ export function TourCard({
               <span className="absolute right-3.5 top-3.5 inline-flex items-center gap-1 rounded-pill bg-paper/95 px-2.5 py-1 text-[0.6875rem] font-semibold text-ink shadow-xs">
                 <span className="text-sun" aria-hidden>★</span>
                 {rating.toFixed(1)}
+                {tour.reviewCount ? (
+                  <span className="font-normal text-stone">({tour.reviewCount})</span>
+                ) : null}
               </span>
             ) : null}
             {discount ? (

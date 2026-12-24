@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/lib/auth";
-import { allReviews, allTours } from "@/lib/store/repo";
+import { allPackages, allReviews, allTours } from "@/lib/store/repo";
 import { ReviewQueue } from "@/components/admin/ReviewQueue";
 
 /**
@@ -13,7 +13,10 @@ export const dynamic = "force-dynamic";
 export default async function AdminReviewsPage() {
   await requireAdmin();
   const reviews = allReviews();
-  const tourTitles = new Map(allTours().map((t) => [t.slug, t.title]));
+  const tourTitles = new Map([
+    ...allTours().map((t) => [t.slug, t.title] as const),
+    ...allPackages().map((p) => [p.slug, `${p.title} (package)`] as const),
+  ]);
 
   const serialisable = reviews
     .slice()

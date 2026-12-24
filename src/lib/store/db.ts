@@ -112,6 +112,8 @@ export function applySupabaseData(incoming: {
   experiences?: Database["experiences"];
   destinations?: Database["destinations"];
   reviews?: Database["reviews"];
+  blog?: Database["blog"];
+  staff?: Database["staff"];
 }): void {
   const current = loadDb();
   let changed = false;
@@ -132,6 +134,16 @@ export function applySupabaseData(incoming: {
       ...incoming.reviews,
       ...current.reviews.filter((r) => !remoteIds.has(r.id)),
     ];
+    changed = true;
+  }
+
+  // Blog posts and staff: union by id, Supabase wins (same rule as reviews).
+  for (const key of ["blog", "staff"] as const) {
+    const inc = incoming[key] as { id: string }[] | undefined;
+    if (!inc || inc.length === 0) continue;
+    const remoteIds = new Set(inc.map((x) => x.id));
+    const local = ((current[key] ?? []) as { id: string }[]).filter((x) => !remoteIds.has(x.id));
+    (current as unknown as Record<string, unknown>)[key] = [...inc, ...local];
     changed = true;
   }
 

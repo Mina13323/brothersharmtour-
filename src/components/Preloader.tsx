@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useSite } from "./SiteProvider";
 
-const MIN_VISIBLE_MS = 900;
+const MIN_VISIBLE_MS = 350;
 
 export function Preloader() {
   const pathname = usePathname();
@@ -28,12 +28,10 @@ export function Preloader() {
       const wait = Math.max(0, MIN_VISIBLE_MS - (performance.now() - started));
       timer = setTimeout(() => setHidden(true), wait);
     };
-    if (document.readyState === "complete") finish();
-    else window.addEventListener("load", finish, { once: true });
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("load", finish);
-    };
+    // Hydration is the signal, not window `load`: `load` waits for every image
+    // and iframe, which held the splash (and the real LCP paint) back by seconds.
+    finish();
+    return () => clearTimeout(timer);
   }, []);
 
   if (pathname?.startsWith("/admin")) return null;

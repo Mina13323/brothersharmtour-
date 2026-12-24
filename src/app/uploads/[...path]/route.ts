@@ -2,6 +2,7 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { UPLOAD_ROOTS } from "@/lib/uploads";
+import { readFromStorage } from "@/lib/storage";
 
 /**
  * Serves CMS-uploaded files. Looks in the runtime tier (content/uploads/)
@@ -57,6 +58,18 @@ export async function GET(
         headers: {
           "Content-Type": mime,
           "Content-Length": String(info.size),
+          "Cache-Control": "public, max-age=31536000, immutable",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
+    // Not on disk (e.g. wiped by a redeploy): serve the durable bucket copy.
+    const stored = await readFromStorage(relative.split(path.sep).join("/"));
+    if (stored) {
+      return new NextResponse(new Uint8Array(stored), {
+        headers: {
+          "Content-Type": mime,
+          "Content-Length": String(stored.length),
           "Cache-Control": "public, max-age=31536000, immutable",
           "X-Content-Type-Options": "nosniff",
         },

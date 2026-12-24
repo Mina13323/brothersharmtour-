@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
-import { isAdmin } from "@/lib/auth";
+import { can, isAdmin } from "@/lib/auth";
 import { deleteUpload, saveUpload } from "@/lib/uploads";
 import { UPLOAD_ROOT, SEED_UPLOAD_ROOT } from "@/lib/uploads";
+import { listStorage } from "@/lib/storage";
 
 /**
  * Admin media library over both upload tiers — the runtime one
@@ -53,8 +54,21 @@ export async function GET() {
   // Runtime files first so they win when a URL exists in both tiers.
   const runtime = await walk(UPLOAD_ROOT, false);
   const seeded = await walk(SEED_UPLOAD_ROOT, true);
+  // Bucket copies survive redeploys even when the local disk was wiped.
+  const stored: MediaEntry[] = (
+    await Promise.all(
+      ["media", "reviews"].map(async (folder) =>
+        (await listStorage(folder)).map((f) => ({
+          url: `/uploads/${folder}/${f.name}`,
+          bytes: f.size,
+          modified: f.modified,
+          seed: false,
+        })),
+      ),
+    )
+  ).flat();
   const byUrl = new Map<string, MediaEntry>();
-  for (const file of [...runtime, ...seeded]) {
+  for (const file of [...runtime, ...seeded, ...stored]) {
     if (!byUrl.has(file.url)) byUrl.set(file.url, file);
   }
   const files = [...byUrl.values()].sort((a, b) =>
@@ -64,7 +78,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  if (!(await isAdmin())) return NextResponse.json({ ok: false }, { status: 401 });
+  // Blog writers upload their own cover and inline images.
+  if (!(await can("blog"))) return NextResponse.json({ ok: false }, { status: 401 });
 
   let form: FormData;
   try {

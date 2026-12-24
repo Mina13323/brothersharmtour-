@@ -63,7 +63,7 @@ export function FloatingActions() {
   return (
     <div
       className={cn(
-        "fixed z-[90] right-3.5 sm:right-7 flex flex-col items-end transition-all duration-300",
+        "fixed z-[90] right-3.5 sm:right-7 flex flex-col items-end transition-[bottom] duration-300",
         isDetailPage
           ? "bottom-[calc(9.25rem+max(0px,env(safe-area-inset-bottom,0px)))] lg:bottom-20"
           : "bottom-20 sm:bottom-7"
@@ -74,7 +74,7 @@ export function FloatingActions() {
         <div
           role="dialog"
           aria-label={t("whatsapp_live_chat", "WhatsApp live chat")}
-          className="mb-3 w-[300px] sm:w-[340px] max-w-[calc(100vw-28px)] overflow-hidden rounded-3xl bg-white shadow-2xl border border-sand/70 animate-in fade-in slide-in-from-bottom-5 duration-300 backdrop-blur-md"
+          className="absolute bottom-full right-0 mb-3 w-[300px] sm:w-[340px] max-w-[calc(100vw-28px)] overflow-hidden rounded-3xl bg-white shadow-2xl border border-sand/70 animate-in fade-in slide-in-from-bottom-5 duration-300 backdrop-blur-md"
         >
           {/* Header */}
           <div className="bg-[#075E54] text-white px-4 py-3.5 flex items-center justify-between">

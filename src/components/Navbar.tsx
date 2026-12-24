@@ -62,6 +62,25 @@ const navItems: {
     ),
   },
   {
+    key: "nav_blog",
+    label: "Blog",
+    href: "/blog",
+    icon: (
+      <svg
+        className="size-4 shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H19v15H5.5A1.5 1.5 0 0 0 4 20.5v-15Z" />
+        <path d="M8 8h7M8 12h7" />
+      </svg>
+    ),
+  },
+  {
     key: "nav_contact",
     label: "Contact",
     href: "/contact",
@@ -146,7 +165,7 @@ export function Navbar() {
       <header className="fixed inset-x-0 top-0 z-[100] px-2 sm:px-6 pt-2 sm:pt-3 pointer-events-none transition-all duration-300">
         <div
           className={cn(
-            "max-w-6xl mx-auto flex items-center justify-between pointer-events-auto rounded-full bg-white/95 backdrop-blur-md border border-sand/50 shadow-md px-3 sm:px-5 lg:px-6 py-1 sm:py-1.5 transition-all duration-300 gap-1.5 sm:gap-3",
+            "max-w-6xl xl:max-w-7xl mx-auto flex items-center justify-between pointer-events-auto rounded-full bg-white/95 backdrop-blur-md border border-sand/50 shadow-md px-3 sm:px-5 lg:px-6 py-1 sm:py-1.5 transition-all duration-300 gap-1.5 sm:gap-3",
             scrolled ? "shadow-lg border-sand/70 py-1" : "shadow-md py-1 sm:py-1.5",
           )}
         >
@@ -176,7 +195,7 @@ export function Navbar() {
                 >
                   <div
                     className={cn(
-                      "transition-transform duration-200 group-hover:scale-110",
+                      "hidden xl:block transition-transform duration-200 group-hover:scale-110",
                       active ? "text-sun" : "text-stone-600 group-hover:text-ink",
                     )}
                   >
@@ -213,7 +232,7 @@ export function Navbar() {
       {/* ─── Mobile Floating Pill Dock (Exact match to Reference Screenshot) ─── */}
       <nav
         aria-label={t("aria_mobile_nav", "Mobile navigation")}
-        className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom,0px))] inset-x-4 max-w-sm sm:max-w-md mx-auto z-[100] rounded-full bg-white/95 backdrop-blur-xl border border-sand/60 shadow-[0_16px_48px_rgba(15,65,74,0.18)] px-5 py-2.5 flex items-center justify-between lg:hidden"
+        className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom,0px))] inset-x-3 max-w-sm sm:max-w-md mx-auto z-[100] rounded-full bg-white/95 backdrop-blur-xl border border-sand/60 shadow-[0_16px_48px_rgba(15,65,74,0.18)] px-3 py-2.5 flex items-center justify-between gap-0.5 lg:hidden"
       >
         {navItems.map((item) => {
           const active = isActive(item.href);
@@ -222,7 +241,7 @@ export function Navbar() {
               key={item.label}
               href={item.href}
               className={cn(
-                "flex flex-col items-center justify-center gap-1 transition-all duration-200 group cursor-pointer min-w-[52px]",
+                "flex flex-col items-center justify-center gap-1 transition-all duration-200 group cursor-pointer flex-1 min-w-0",
                 active ? "text-[#e05328] font-bold scale-105" : "text-stone-700 hover:text-ink",
               )}
             >
@@ -234,7 +253,7 @@ export function Navbar() {
               >
                 {item.icon}
               </div>
-              <span className="text-[11px] tracking-tight leading-none">
+              <span className="max-w-full truncate text-[10.5px] tracking-tight leading-none">
                 {t(item.key, item.label)}
               </span>
             </Link>

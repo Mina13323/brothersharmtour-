@@ -5,7 +5,7 @@ import { buildMetadata } from "@/lib/seo";
 import { Hero } from "@/components/Hero";
 import { Breadcrumbs } from "@/components/sections";
 import { ReviewForm } from "@/components/ReviewForm";
-import { publishedTours } from "@/lib/store/repo";
+import { publishedPackages, publishedTours } from "@/lib/store/repo";
 import { media } from "@/lib/media";
 import { getServerT } from "@/lib/i18n/server";
 
@@ -30,7 +30,13 @@ export default async function ReviewPage({
 }) {
   const { tour: tourSlug } = await searchParams;
   const tr = await getServerT();
-  const tours = publishedTours().map((t) => ({ slug: t.slug, title: t.title }));
+  const tours = [
+    ...publishedTours().map((t) => ({ slug: t.slug, title: t.title })),
+    ...publishedPackages().map((p) => ({
+      slug: p.slug,
+      title: `${p.title} (${tr("badge_package", "Package")})`,
+    })),
+  ];
   const preselected = tours.find((t) => t.slug === tourSlug)?.slug ?? "";
 
   return (

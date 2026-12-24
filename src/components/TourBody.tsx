@@ -26,6 +26,7 @@ import { BookButton, useBooking } from "./BookingProvider";
 import { GuideLanguageBadge } from "./DynamicGuideLanguage";
 import { useSite } from "./SiteProvider";
 import type { PublicReview } from "@/lib/siteview";
+import { ReviewPhoto } from "./ReviewPhoto";
 import { destinationName, experienceName } from "@/lib/store/labels";
 import { formatAmount, priceIn } from "@/lib/currency";
 import type { Tour } from "@/lib/types";
@@ -1174,12 +1175,7 @@ export function TourBody({
                         {r.photos.length ? (
                           <div className="mt-4 flex gap-3 overflow-x-auto pb-1">
                             {r.photos.map((p) => (
-                              <span
-                                key={p.src}
-                                className="relative block size-24 shrink-0 overflow-hidden rounded-2xl"
-                              >
-                                <Image src={p.src} alt={p.alt} fill sizes="96px" className="object-cover" />
-                              </span>
+                              <ReviewPhoto key={p.src} src={p.src} alt={p.alt} />
                             ))}
                           </div>
                         ) : null}

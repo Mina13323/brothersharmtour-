@@ -14,8 +14,28 @@ const nextConfig: NextConfig = {
    * will block it in a future major version.
    */
   allowedDevOrigins: ["*.e2b.app"],
+  /** One canonical host: www duplicates were being crawled as separate pages. */
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.brothersharmtour.com" }],
+        destination: "https://brothersharmtour.com/:path*",
+        permanent: true,
+      },
+    ];
+  },
+  /** Long-lived caching for build-time media; files are content-hashed or rarely replaced. */
+  async headers() {
+    const immutable = [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }];
+    return [
+      { source: "/media/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }] },
+      { source: "/icons/:path*", headers: immutable },
+      { source: "/_next/static/:path*", headers: immutable },
+    ];
+  },
   experimental: {
-    optimizePackageImports: ["@/components"],
+    optimizePackageImports: ["lucide-react", "@base-ui/react"],
   },
 };
 

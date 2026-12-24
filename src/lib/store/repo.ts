@@ -25,6 +25,8 @@ import {
   fetchSettingsFromSupabase,
   fetchCollectionFromSupabase,
   fetchReviewsFromSupabase,
+  fetchBlogFromSupabase,
+  fetchStaffFromSupabase,
   syncCollectionToSupabase,
   syncTourToSupabase,
   syncPackageToSupabase,
@@ -55,7 +57,27 @@ const rid = () =>
   `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 
 let lastHydratedAt = 0;
+let hydrating: Promise<void> | null = null;
+let hydratedOnce = false;
 const HYDRATE_INTERVAL_MS = 5000;
+
+/**
+ * Public-page variant of {@link ensureDbLoadedFromSupabase}: waits for Supabase
+ * only on the very first load of the process (so a fresh deploy never renders
+ * stale seed content), then refreshes in the background. Without this, one
+ * unlucky visitor every few seconds paid ~1s of Supabase round-trips before
+ * the server could send the first byte.
+ */
+export async function hydrateForRender(): Promise<void> {
+  if (!isSupabaseConfigured()) return;
+  const refresh = ensureDbLoadedFromSupabase();
+  if (!hydratedOnce) {
+    await refresh;
+    hydratedOnce = true;
+    return;
+  }
+  void refresh.catch(() => {});
+}
 
 /**
  * Ensures the CMS store is hydrated with the latest data from Supabase.
@@ -66,6 +88,15 @@ export async function ensureDbLoadedFromSupabase(force = false): Promise<void> {
   if (!isSupabaseConfigured()) {
     return;
   }
+  // Coalesce concurrent callers onto one in-flight refresh.
+  if (hydrating) return hydrating;
+  hydrating = hydrateNow(force).finally(() => {
+    hydrating = null;
+  });
+  return hydrating;
+}
+
+async function hydrateNow(force: boolean): Promise<void> {
   const ts = Date.now();
   if (!force && ts - lastHydratedAt < HYDRATE_INTERVAL_MS) {
     return;
@@ -75,13 +106,15 @@ export async function ensureDbLoadedFromSupabase(force = false): Promise<void> {
   lastHydratedAt = ts;
 
   try {
-    const [tours, packages, settings, experiences, destinations, reviews] = await Promise.all([
+    const [tours, packages, settings, experiences, destinations, reviews, blog, staff] = await Promise.all([
       fetchToursFromSupabase(),
       fetchPackagesFromSupabase(),
       fetchSettingsFromSupabase(),
       fetchCollectionFromSupabase<ExperienceRecord>("experiences"),
       fetchCollectionFromSupabase<DestinationRecord>("destinations"),
       fetchReviewsFromSupabase(),
+      fetchBlogFromSupabase(),
+      fetchStaffFromSupabase(),
     ]);
 
     const updates: {
@@ -91,6 +124,8 @@ export async function ensureDbLoadedFromSupabase(force = false): Promise<void> {
       experiences?: ExperienceRecord[];
       destinations?: DestinationRecord[];
       reviews?: ReviewRecord[];
+      blog?: Database["blog"];
+      staff?: Database["staff"];
     } = {};
 
     if (tours && tours.length > 0) updates.tours = tours;
@@ -99,6 +134,8 @@ export async function ensureDbLoadedFromSupabase(force = false): Promise<void> {
     if (experiences && experiences.length > 0) updates.experiences = experiences;
     if (destinations && destinations.length > 0) updates.destinations = destinations;
     if (reviews && reviews.length > 0) updates.reviews = reviews;
+    if (blog && blog.length > 0) updates.blog = blog;
+    if (staff && staff.length > 0) updates.staff = staff;
 
     // A CMS save landed while we were fetching: this read is stale, the next tick catches up.
     if (localWriteAt() > ts) {
@@ -309,6 +346,29 @@ export function approvedReviews(tourSlug?: string | null): ReviewRecord[] {
     .sort((a, b) => (b.publishedAt ?? b.submittedAt).localeCompare(a.publishedAt ?? a.submittedAt));
 }
 
+/** Anything a review can point at: a published tour or package. */
+export function reviewTargetBySlug(
+  slug: string,
+): {
+  slug: string;
+  title: string;
+  kind: "tour" | "package";
+  href: string;
+  image: { src: string; alt: string } | null;
+} | undefined {
+  const tour = tourBySlug(slug);
+  if (tour) {
+    const img = tour.images?.[0];
+    return { slug, title: tour.title, kind: "tour", href: `/tours/${slug}`, image: img ? { src: img.src, alt: img.alt } : null };
+  }
+  const pkg = packageBySlug(slug);
+  if (pkg) {
+    const img = pkg.coverImage;
+    return { slug, title: pkg.title, kind: "package", href: `/packages/${slug}`, image: img ? { src: img.src, alt: img.alt } : null };
+  }
+  return undefined;
+}
+
 export function allReviews(): ReviewRecord[] {
   return loadDb()
     .reviews.slice()
@@ -390,7 +450,7 @@ export function moderateReview(
 
 export function updateReview(
   id: string,
-  patch: Partial<Pick<ReviewRecord, "name" | "country" | "rating" | "title" | "body" | "tourSlug" | "verified">>,
+  patch: Partial<Pick<ReviewRecord, "name" | "country" | "rating" | "title" | "body" | "tourSlug" | "verified" | "photos">>,
 ): ReviewRecord | undefined {
   const result = updateDb((db) => {
     const review = db.reviews.find((r) => r.id === id);
@@ -1016,11 +1076,15 @@ export function integrityCheck(): IntegrityIssue[] {
   }
 
   for (const review of db.reviews) {
-    if (review.tourSlug && !tourSlugs.has(review.tourSlug)) {
+    if (
+      review.tourSlug &&
+      !tourSlugs.has(review.tourSlug) &&
+      !db.packages.some((p) => p.slug === review.tourSlug)
+    ) {
       issues.push({
         level: "warning",
         where: "Reviews",
-        message: `Review by “${review.name}” references deleted tour “${review.tourSlug}”`,
+        message: `Review by “${review.name}” references deleted tour or package “${review.tourSlug}”`,
       });
     }
   }

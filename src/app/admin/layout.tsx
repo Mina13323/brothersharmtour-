@@ -1,6 +1,5 @@
 import AdminShell from "@/components/admin/AdminShell";
-import { isAdmin } from "@/lib/auth";
-import { getSettings } from "@/lib/store/repo";
+import { getSession } from "@/lib/auth";
 
 /**
  * Admin layout — a server component. It reads the (already server-verified)
@@ -21,10 +20,15 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const authed = await isAdmin();
-  const adminEmail = authed ? getSettings().admin.email : null;
+  const session = await getSession();
 
   return (
-    <AdminShell adminEmail={adminEmail}>{children}</AdminShell>
+    <AdminShell
+      adminEmail={session ? (session.isAdmin ? session.email || "Admin" : session.name) : null}
+      isAdmin={session?.isAdmin ?? false}
+      permissions={session?.permissions ?? []}
+    >
+      {children}
+    </AdminShell>
   );
 }

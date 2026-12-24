@@ -24,6 +24,8 @@ export interface PublicReview {
   body: string;
   tourTitle?: string;
   tourSlug?: string | null;
+  tourHref?: string;
+  tourImage?: { src: string; alt: string };
   verified: boolean;
   date: string;
   photos: { src: string; alt: string }[];
@@ -35,9 +37,22 @@ const FALLBACK_IMAGES = [
   media.superSafari.hero,
 ];
 
-export function ReviewSlider({ reviews }: { reviews: PublicReview[] }) {
+export function ReviewSlider({
+  reviews,
+  total,
+}: {
+  reviews: PublicReview[];
+  /** Total approved reviews on the site (the carousel itself is capped). */
+  total?: number;
+}) {
   const { whatsappLink , t } = useSite();
   const [index, setIndex] = useState(0);
+  // Images that failed to load (e.g. a guest photo lost on the server) — skipped in favour of the next candidate.
+  const [broken, setBroken] = useState<Set<string>>(new Set());
+  const markBroken = useCallback(
+    (src: string) => setBroken((prev) => (prev.has(src) ? prev : new Set(prev).add(src))),
+    [],
+  );
   const count = reviews.length;
 
   const go = useCallback(
@@ -51,10 +66,29 @@ export function ReviewSlider({ reviews }: { reviews: PublicReview[] }) {
     return () => clearInterval(id);
   }, [count]);
 
+  const activeIndex = count ? index % count : 0;
+
+  // next/image's onError can miss failures that happen before hydration (the
+  // first slide), so probe every candidate image directly in the browser.
+  useEffect(() => {
+    if (!count) return;
+    const r = reviews[activeIndex];
+    const srcs = [...r.photos, ...(r.tourImage ? [r.tourImage] : [])].map((c) => c.src);
+    for (const src of srcs) {
+      const probe = new window.Image();
+      probe.onerror = () => markBroken(src);
+      probe.src = src;
+    }
+  }, [count, activeIndex, reviews, markBroken]);
+
   if (!count) return null;
   const active = reviews[index];
-  const tourImage =
-    active.photos[0] ?? FALLBACK_IMAGES[index % FALLBACK_IMAGES.length];
+  const candidates = [
+    ...active.photos,
+    ...(active.tourImage ? [active.tourImage] : []),
+    ...FALLBACK_IMAGES,
+  ];
+  const tourImage = candidates.find((c) => !broken.has(c.src)) ?? FALLBACK_IMAGES[0];
 
   return (
     <div className="relative isolate overflow-hidden rounded-[2.5rem] bg-paper-warm/70 border border-sand/50 p-6 sm:p-10 lg:p-14 shadow-sm">
@@ -89,7 +123,7 @@ export function ReviewSlider({ reviews }: { reviews: PublicReview[] }) {
               fill
               sizes="(max-width: 1024px) 100vw, 50vw"
               className="object-cover transition-opacity duration-700"
-              priority
+              onError={() => markBroken(tourImage.src)}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
 
@@ -116,7 +150,14 @@ export function ReviewSlider({ reviews }: { reviews: PublicReview[] }) {
 
             <div className="absolute bottom-5 right-5 z-20 bg-white/95 backdrop-blur-md rounded-2xl p-2.5 sm:p-3 flex items-center gap-3 shadow-lg border border-sand/40 max-w-[210px]">
               <div className="size-10 rounded-xl overflow-hidden relative shrink-0">
-                <Image src={tourImage.src} alt={t("tour_thumbnail", "Tour photo")} fill sizes="40px" className="object-cover" />
+                <Image
+                  src={tourImage.src}
+                  alt={t("tour_thumbnail", "Tour photo")}
+                  fill
+                  sizes="40px"
+                  className="object-cover"
+                  onError={() => markBroken(tourImage.src)}
+                />
               </div>
               <div className="min-w-0">
                 <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-stone truncate">
@@ -150,7 +191,15 @@ export function ReviewSlider({ reviews }: { reviews: PublicReview[] }) {
             <div>
               <p className="text-sm sm:text-base font-bold text-ink">{active.name}</p>
               <p className="text-xs text-stone mt-0.5">
-                {[active.country, active.tourTitle].filter(Boolean).join(" · ")}
+                {active.country}
+                {active.country && active.tourTitle ? " · " : ""}
+                {active.tourTitle && active.tourHref ? (
+                  <Link href={active.tourHref} className="underline underline-offset-2 hover:text-reef">
+                    {active.tourTitle}
+                  </Link>
+                ) : (
+                  active.tourTitle
+                )}
               </p>
             </div>
 
@@ -175,6 +224,16 @@ export function ReviewSlider({ reviews }: { reviews: PublicReview[] }) {
               <span>{t("nav_book_whatsapp", "Book on WhatsApp")}</span>
               <span aria-hidden="true">→</span>
             </a>
+            <Link
+              href="/reviews"
+              className="inline-flex items-center gap-2 rounded-full border border-ink/20 hover:border-ink px-6 py-3 text-sm font-semibold tracking-wide text-ink transition-all duration-300"
+            >
+              <span>
+                {t("action_view_all_reviews", "View all reviews")}
+                {total && total > count ? ` (${total})` : ""}
+              </span>
+              <span aria-hidden="true">→</span>
+            </Link>
             <Link
               href="/review"
               className="link-rule text-ink"

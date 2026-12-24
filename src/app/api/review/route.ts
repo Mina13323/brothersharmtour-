@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createReview, tourBySlug } from "@/lib/store/repo";
+import { createReview, reviewTargetBySlug } from "@/lib/store/repo";
 import { getSettings } from "@/lib/store/repo";
 import { adminReviewEmail, sendMail } from "@/lib/mail";
 import { clientIp, rateLimit, sweep } from "@/lib/ratelimit";
@@ -90,8 +90,8 @@ export async function POST(request: Request) {
     errors.push("Please choose a star rating.");
   if (body.length < 20) errors.push("Please write at least a couple of sentences.");
   if (body.length > 4000) errors.push("Please keep the review under 4000 characters.");
-  const tour = tourSlug ? tourBySlug(tourSlug) : undefined;
-  if (tourSlug && !tour) errors.push("That tour doesn't exist — has it been renamed?");
+  const tour = tourSlug ? reviewTargetBySlug(tourSlug) : undefined;
+  if (tourSlug && !tour) errors.push("That trip doesn't exist — has it been renamed?");
 
   if (errors.length) {
     return NextResponse.json({ ok: false, message: errors[0], errors }, { status: 422 });

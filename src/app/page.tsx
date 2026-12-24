@@ -93,7 +93,7 @@ export default async function HomePage() {
       {/* 02 · REVIEWS */}
       <section id="reviews" className="band-tight scroll-mt-24 bg-paper">
         <div className="shell">
-          {count > 0 ? <ReviewSlider reviews={publicReviews} /> : <ReviewInvite />}
+          {count > 0 ? <ReviewSlider reviews={publicReviews} total={count} /> : <ReviewInvite />}
         </div>
       </section>
 

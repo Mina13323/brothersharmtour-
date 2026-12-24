@@ -352,6 +352,43 @@ export interface ExperienceRecord extends Experience {
   updatedAt: string;
 }
 
+/** What a staff (non-admin) account may do in the CMS. Admins implicitly hold all of them. */
+export type StaffPermission = "blog" | "seo";
+
+/** A limited CMS login: writes blog posts, edits SEO metadata, or both. */
+export interface StaffUser {
+  id: string;
+  email: string;
+  name: string;
+  permissions: StaffPermission[];
+  passwordHash: string;
+  createdAt: string;
+}
+
+export interface BlogPostRecord {
+  id: string;
+  slug: string;
+  title: string;
+  /** One or two sentences: the card text and the default meta description. */
+  excerpt: string;
+  /** Light Markdown: ## headings, lists, **bold**, *italic*, [links](url), ![alt](url), > quotes. */
+  body: string;
+  coverImage: MediaImage | null;
+  category: string;
+  tags: string[];
+  author: string;
+  /** Tours/packages this post links to, rendered as a "Book this trip" block. */
+  relatedTours: string[];
+  status: PublishStatus;
+  seo?: SeoMeta;
+  /** Set the first time the post is published; drives the visible date and sitemap. */
+  publishedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  /** CMS user who last saved the post. */
+  updatedBy?: string;
+}
+
 export interface Database {
   version: number;
   seededAt: string;
@@ -362,6 +399,9 @@ export interface Database {
   destinations: DestinationRecord[];
   experiences: ExperienceRecord[];
   settings: Settings;
+  /** Optional: older db.json files predate the blog and staff accounts. */
+  blog?: BlogPostRecord[];
+  staff?: StaffUser[];
 }
 
 /** The minimal tour/package fields the booking widget, explorer & cards need client-side. */

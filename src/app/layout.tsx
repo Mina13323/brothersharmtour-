@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/cormorant-garamond";
 import "./globals.css";
@@ -7,11 +6,10 @@ import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { BookingProvider } from "@/components/BookingProvider";
-import { FloatingActions } from "@/components/FloatingActions";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { SiteProvider } from "@/components/SiteProvider";
 import { Preloader } from "@/components/Preloader";
-import { InstallPrompt } from "@/components/InstallPrompt";
+import { LazyChrome } from "@/components/LazyChrome";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { OG_IMAGE } from "@/lib/media";
 import { getSiteView } from "@/lib/siteview";
@@ -23,63 +21,6 @@ import { translatorFor } from "@/lib/i18n/server";
  * microseconds — and it guarantees an admin edit is live the moment it saves.
  */
 export const dynamic = "force-dynamic";
-
-const augsburg = localFont({
-  src: [
-    {
-      path: "../fonts/Plush-Trial-Light-BF654c401444f88.otf",
-      weight: "300",
-      style: "normal",
-    },
-    {
-      path: "../fonts/Plush-Trial-LightItalic-BF654c40142d3df.otf",
-      weight: "300",
-      style: "italic",
-    },
-    {
-      path: "../fonts/Plush-Trial-Regular-BF654c40145b0dd.otf",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "../fonts/Plush-Trial-Italic-BF654c40145fe4f.otf",
-      weight: "400",
-      style: "italic",
-    },
-    {
-      path: "../fonts/Plush-Trial-Medium-BF654c401412ccd.otf",
-      weight: "500",
-      style: "normal",
-    },
-    {
-      path: "../fonts/Plush-Trial-MediumItalic-BF654c40146661a.otf",
-      weight: "500",
-      style: "italic",
-    },
-    {
-      path: "../fonts/Plush-Trial-Bold-BF654c40144cc74.otf",
-      weight: "700",
-      style: "normal",
-    },
-    {
-      path: "../fonts/Plush-Trial-BoldItalic-BF654c40144a11a.otf",
-      weight: "700",
-      style: "italic",
-    },
-    {
-      path: "../fonts/Plush-Trial-ExtraBold-BF654c4014409f5.otf",
-      weight: "800",
-      style: "normal",
-    },
-    {
-      path: "../fonts/Plush-Trial-Black-BF654c4013ec70c.otf",
-      weight: "900",
-      style: "normal",
-    },
-  ],
-  variable: "--font-augsburg-local",
-  display: "swap",
-});
 
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = await getSiteView();
@@ -182,7 +123,6 @@ export default async function RootLayout({
     <html
       lang={view.lang}
       dir={view.settings.languages.find((l) => l.code === view.lang)?.dir === "rtl" || view.lang === "ar" ? "rtl" : "ltr"}
-      className={augsburg.variable}
     >
       <head>
         {/*
@@ -232,8 +172,7 @@ export default async function RootLayout({
             <Navbar />
             <main id="main">{children}</main>
             <Footer />
-            <FloatingActions />
-            <InstallPrompt />
+            <LazyChrome />
           </BookingProvider>
         </SiteProvider>
       </body>

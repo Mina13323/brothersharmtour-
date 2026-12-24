@@ -27,6 +27,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, writeFile, unlink } from "node:fs/promises";
 import path from "node:path";
+import { mirrorToStorage, removeFromStorage } from "@/lib/storage";
 
 /** Runtime (writable, git-ignored) upload tier. */
 export const UPLOAD_ROOT = path.join(process.cwd(), "content", "uploads");
@@ -128,6 +129,8 @@ export async function saveUpload(
   const filename = `${randomUUID()}${ext}`;
   const absolute = path.join(dir, filename);
   await writeFile(absolute, buffer);
+  // Durable copy: the local disk is wiped on redeploy, the bucket is not.
+  await mirrorToStorage(`${folder}/${filename}`, buffer, rule.mimes[0]);
 
   return { url: `/uploads/${folder}/${filename}`, absolute, bytes: buffer.length };
 }
@@ -147,10 +150,12 @@ export async function deleteUpload(
       error:
         "This image ships with the website and cannot be deleted from the CMS.",
     };
+  await removeFromStorage(url.slice("/uploads/".length));
   try {
     await unlink(absolute);
     return true;
   } catch {
-    return { error: "File not found." };
+    // Not on local disk (e.g. wiped by a redeploy) — the bucket copy is already gone.
+    return true;
   }
 }

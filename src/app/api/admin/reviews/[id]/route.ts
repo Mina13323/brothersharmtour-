@@ -38,7 +38,24 @@ export async function PATCH(
     return NextResponse.json({ ok: true, review });
   }
 
+  // Photo moderation: the admin can drop a customer photo and/or add another.
+  let photos: string[] | undefined;
+  let dropped: string[] = [];
+  if (Array.isArray(body.photos)) {
+    const current = allReviews().find((r) => r.id === id);
+    if (!current) return NextResponse.json({ ok: false }, { status: 404 });
+    photos = [
+      ...new Set(
+        body.photos.filter(
+          (p): p is string => typeof p === "string" && p.startsWith("/uploads/") && !p.includes(".."),
+        ),
+      ),
+    ].slice(0, 6);
+    dropped = current.photos.filter((p) => !photos!.includes(p));
+  }
+
   const review = updateReview(id, {
+    photos,
     name: typeof body.name === "string" ? body.name.slice(0, 80) : undefined,
     country: typeof body.country === "string" ? body.country.slice(0, 60) : undefined,
     rating: typeof body.rating === "number" ? Math.min(5, Math.max(1, Math.round(body.rating))) : undefined,
@@ -48,6 +65,8 @@ export async function PATCH(
     verified: typeof body.verified === "boolean" ? body.verified : undefined,
   });
   if (!review) return NextResponse.json({ ok: false }, { status: 404 });
+  // Remove the dropped customer uploads (never shared media-library files).
+  await Promise.all(dropped.filter((p) => p.startsWith("/uploads/reviews/")).map((p) => deleteUpload(p)));
   return NextResponse.json({ ok: true, review });
 }
 

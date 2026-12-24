@@ -7,7 +7,7 @@
  * never overwrite client edits stored in the database.
  */
 
-import type { Database, TourRecord, PackageRecord, InquiryRecord, ReviewRecord, Settings, TieredPrice } from "./types";
+import type { BlogPostRecord, StaffUser, Database, TourRecord, PackageRecord, InquiryRecord, ReviewRecord, Settings, TieredPrice } from "./types";
 
 /**
  * Child/infant pricing + tiered adult pricing columns shared by tours and
@@ -555,6 +555,111 @@ export async function deleteReviewFromSupabase(id: string): Promise<void> {
   } catch (err) {
     console.warn(`[Supabase Sync Warning] Failed to delete review:`, (err as Error).message);
   }
+}
+
+/* ══════════════════════ BLOG + STAFF ══════════════════════ */
+
+function blogToRow(p: BlogPostRecord): Record<string, unknown> {
+  return {
+    id: p.id,
+    slug: p.slug,
+    title: p.title,
+    excerpt: p.excerpt,
+    body: p.body,
+    cover_image: p.coverImage,
+    category: p.category,
+    tags: p.tags,
+    author: p.author,
+    related_tours: p.relatedTours,
+    status: p.status,
+    seo: p.seo ?? null,
+    published_at: p.publishedAt ?? null,
+    created_at: p.createdAt,
+    updated_at: p.updatedAt,
+    updated_by: p.updatedBy ?? null,
+  };
+}
+
+function rowToBlog(r: Record<string, unknown>): BlogPostRecord {
+  const arr = (v: unknown) => (Array.isArray(v) ? (v as string[]) : []);
+  return {
+    id: String(r.id),
+    slug: String(r.slug),
+    title: String(r.title ?? ""),
+    excerpt: String(r.excerpt ?? ""),
+    body: String(r.body ?? ""),
+    coverImage: (r.cover_image as BlogPostRecord["coverImage"]) ?? null,
+    category: String(r.category ?? "Travel tips"),
+    tags: arr(r.tags),
+    author: String(r.author ?? ""),
+    relatedTours: arr(r.related_tours),
+    status: r.status === "published" ? "published" : "draft",
+    seo: (r.seo as BlogPostRecord["seo"]) ?? undefined,
+    publishedAt: (r.published_at as string) || undefined,
+    createdAt: String(r.created_at ?? new Date().toISOString()),
+    updatedAt: String(r.updated_at ?? new Date().toISOString()),
+    updatedBy: (r.updated_by as string) || undefined,
+  };
+}
+
+export async function fetchBlogFromSupabase(): Promise<BlogPostRecord[] | null> {
+  if (!isSupabaseConfigured()) return null;
+  try {
+    const url = `${SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/blog_posts?select=*&limit=1000`;
+    const res = await fetch(url, { method: "GET", headers: getHeaders(false), cache: "no-store" });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    return Array.isArray(rows) ? rows.map(rowToBlog) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function syncBlogToSupabase(post: BlogPostRecord): Promise<void> {
+  await postToSupabase("blog_posts?on_conflict=id", blogToRow(post), true);
+}
+
+async function deleteRow(table: string, id: string): Promise<void> {
+  if (!isSupabaseConfigured()) return;
+  try {
+    const url = `${SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`;
+    await fetch(url, { method: "DELETE", headers: getHeaders(false) });
+  } catch (err) {
+    console.warn(`[Supabase Sync Warning] Failed to delete from ${table}:`, (err as Error).message);
+  }
+}
+
+export const deleteBlogFromSupabase = (id: string) => deleteRow("blog_posts", id);
+export const deleteStaffFromSupabase = (id: string) => deleteRow("staff_users", id);
+
+/** Staff rows hold password hashes: the table has RLS with no public policy, so this needs the service-role key. */
+export async function fetchStaffFromSupabase(): Promise<StaffUser[] | null> {
+  if (!isSupabaseConfigured()) return null;
+  try {
+    const url = `${SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/staff_users?select=*&limit=500`;
+    const res = await fetch(url, { method: "GET", headers: getHeaders(false), cache: "no-store" });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return null;
+    return rows.map((r: Record<string, unknown>) => ({
+      id: String(r.id),
+      email: String(r.email),
+      name: String(r.name ?? ""),
+      permissions: (Array.isArray(r.permissions) ? r.permissions : []) as StaffUser["permissions"],
+      passwordHash: String(r.password_hash ?? ""),
+      createdAt: String(r.created_at ?? new Date().toISOString()),
+    }));
+  } catch {
+    return null;
+  }
+}
+
+export async function syncStaffToSupabase(u: StaffUser): Promise<void> {
+  await postToSupabase(
+    "staff_users?on_conflict=id",
+    { id: u.id, email: u.email, name: u.name, permissions: u.permissions, password_hash: u.passwordHash, created_at: u.createdAt },
+    true,
+  );
 }
 
 export async function syncSettingsToSupabase(settings: Settings): Promise<void> {

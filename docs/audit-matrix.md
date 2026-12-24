@@ -72,7 +72,7 @@ present in the request).
   instantly. For this catalogue size (21 tours) per-request render cost is
   small; if traffic grows, add `revalidate` tags per entity instead of
   switching back to static generation.
-- Fonts self-hosted (Plush) with `noscript` reveal fallback; no external
+- Fonts self-hosted (Inter, Cormorant Garamond — both OFL) with `noscript` reveal fallback; no external
   font/script requests except the WhatsApp deep links
 - Google Translate script (third-party, render-blocking) removed with the MT
   switcher

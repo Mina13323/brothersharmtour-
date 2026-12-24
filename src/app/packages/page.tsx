@@ -7,7 +7,7 @@ import { Hero } from "@/components/Hero";
 import { Reveal } from "@/components/Reveal";
 import { Breadcrumbs, CTASection } from "@/components/sections";
 import { BookButton } from "@/components/BookingProvider";
-import { publishedPackages, localizePackage } from "@/lib/store/repo";
+import { publishedPackages, localizePackage, reviewStats } from "@/lib/store/repo";
 import { getSiteView } from "@/lib/siteview";
 import { translatorFor } from "@/lib/i18n/server";
 import { money } from "@/lib/utils";
@@ -79,6 +79,7 @@ export default async function PackagesPage() {
                   effectiveInfantPrice === 0
                     ? "Free"
                     : money(effectiveInfantPrice, currency, undefined, lang, pkg.currency);
+                const stats = reviewStats(pkg.slug);
                 return (
                   <Reveal key={pkg.slug} delay={i * 70}>
                     <article className="group flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-sand/70 bg-paper shadow-[var(--shadow-lift)] transition-all duration-500 hover:shadow-[var(--shadow-panel)] hover:border-reef/30 hover:-translate-y-1">
@@ -96,6 +97,13 @@ export default async function PackagesPage() {
                         <span className="absolute left-3.5 top-3.5 rounded-pill bg-ink/85 px-3 py-1 text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-white">
                           {pkg.duration}
                         </span>
+                        {stats.average !== null ? (
+                          <span className="absolute right-3.5 top-3.5 inline-flex items-center gap-1 rounded-pill bg-paper/95 px-2.5 py-1 text-[0.6875rem] font-semibold text-ink shadow-xs">
+                            <span className="text-sun" aria-hidden>★</span>
+                            {stats.average.toFixed(1)}
+                            <span className="font-normal text-stone">({stats.count})</span>
+                          </span>
+                        ) : null}
                         <span className="absolute bottom-3.5 right-3.5 rounded-pill bg-paper/95 px-2.5 py-1 text-[0.6875rem] font-semibold text-ink">
                           {destinationName(pkg.destination, lang)}
                         </span>

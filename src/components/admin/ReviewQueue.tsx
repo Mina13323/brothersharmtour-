@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, X, EyeOff, RotateCcw, Trash2, BadgeCheck } from "lucide-react";
+import { Check, X, EyeOff, RotateCcw, Trash2, BadgeCheck, ImagePlus } from "lucide-react";
 
 export interface AdminReview {
   id: string;
@@ -61,6 +61,27 @@ export function ReviewQueue({ initialReviews }: { initialReviews: AdminReview[] 
     } catch {
       setError("Network error.");
     } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function uploadPhoto(review: AdminReview, file: File) {
+    setBusyId(review.id);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.append("files", file);
+      const res = await fetch("/api/admin/media", { method: "POST", body: form });
+      const data = await res.json().catch(() => ({}));
+      const url: string | undefined = data.saved?.[0];
+      if (!url) {
+        setError(data.failed?.[0]?.error ?? "Upload failed.");
+        setBusyId(null);
+        return;
+      }
+      await act(review.id, { photos: [...review.photos, url] });
+    } catch {
+      setError("Network error.");
       setBusyId(null);
     }
   }
@@ -214,19 +235,50 @@ export function ReviewQueue({ initialReviews }: { initialReviews: AdminReview[] 
               <p className="text-sm text-stone-300 leading-relaxed whitespace-pre-line">
                 {review.body}
               </p>
-              {review.photos.length ? (
-                <div className="flex gap-2">
-                  {review.photos.map((src) => (
-                    // eslint-disable-next-line @next/next/no-img-element
+              <div className="flex flex-wrap items-center gap-2">
+                {review.photos.map((src) => (
+                  <div key={src} className="relative">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      key={src}
                       src={src}
                       alt="Customer photo"
                       className="size-16 object-cover rounded-lg border border-white/10"
                     />
-                  ))}
-                </div>
-              ) : null}
+                    <button
+                      type="button"
+                      disabled={busyId === review.id}
+                      title="Remove this photo"
+                      aria-label="Remove this photo"
+                      onClick={() => {
+                        if (window.confirm("Remove this photo from the review?"))
+                          act(review.id, { photos: review.photos.filter((p) => p !== src) });
+                      }}
+                      className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-red-600 text-white shadow hover:bg-red-500 disabled:opacity-50"
+                    >
+                      <X className="size-3" />
+                    </button>
+                  </div>
+                ))}
+                {review.photos.length < 6 ? (
+                  <label
+                    title="Add or replace with another photo"
+                    className="grid size-16 cursor-pointer place-items-center rounded-lg border border-dashed border-white/20 text-stone-400 hover:text-white hover:border-white/40"
+                  >
+                    <ImagePlus className="size-5" />
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      className="hidden"
+                      disabled={busyId === review.id}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = "";
+                        if (f) uploadPhoto(review, f);
+                      }}
+                    />
+                  </label>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>

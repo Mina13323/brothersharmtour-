@@ -64,6 +64,7 @@ export function Footer() {
                 { label: t("nav_about_us", "About Us"), href: "/about" },
                 { label: t("nav_contact", "Contact"), href: "/contact" },
                 { label: t("nav_faq", "FAQ"), href: "/faq" },
+                { label: t("nav_blog", "Blog"), href: "/blog" },
                 { label: t("nav_all_tours", "All Tours"), href: "/tours" },
                 { label: t("nav_videos", "Video"), href: "/video" },
               ]}
